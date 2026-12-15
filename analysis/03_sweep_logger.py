@@ -9,7 +9,10 @@
 # Python (it can open "COM3" directly), or forward the USB device into WSL with usbipd-win.
 # Windows Python is the easy path; your video harness already uses it.
 #
-# USAGE:  python 03_sweep_logger.py                  (real Uno on COM3, from config.py)
+# The questions it asks default to the four-antenna bench: four detectors on A0..A3, a 22 kΩ
+# load on each. Press Enter to keep a default, or type your own value.
+#
+# USAGE:  python 03_sweep_logger.py                  (real Uno on the port set in config.py)
 #         python 03_sweep_logger.py --port COM5      (another port)
 #         python 03_sweep_logger.py --check          (just test the link: "?" and one "R 16")
 #         python 03_sweep_logger.py --dry-run        (no hardware: simulated Arduino, fake data
@@ -21,7 +24,7 @@
 import sys
 import time
 import serial                          # the pyserial package ("pip install pyserial")
-from config import SERIAL_PORT, BAUD   # "COM3", 115200
+from config import SERIAL_PORT, BAUD   # e.g. "COM5", 115200
 
 
 def connect(port=SERIAL_PORT, max_empty_reads=5, dry_run=False):
@@ -160,10 +163,10 @@ def describe_run():
     """Collect the run's conditions once. Every CSV row will carry a copy."""
     print("\nDescribe this run (press Enter to keep the value in brackets):")
     run = {
-        "distance_m": ask("Distance TX to RX antenna, metres", 0.50, float),
-        "channels":   ask("Channels with an antenna/detector connected (e.g. 0,1)", [0],
+        "distance_m": ask("Distance TX to RX antenna, metres", 0.279, float),   # 11 in, the array bench
+        "channels":   ask("Channels with an antenna/detector connected (e.g. 0,1)", [0, 1, 2, 3],
                           lambda s: [int(c) for c in s.split(",")]),
-        "R_load_ohm": ask("Load resistor, ohms", 10000.0, float),
+        "R_load_ohm": ask("Load resistor, ohms", 22000.0, float),               # best load from file 04
         "notes":      ask("Notes (antenna orientation, room, anything odd)", ""),
     }
     print("Run:", run)
