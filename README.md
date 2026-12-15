@@ -14,7 +14,7 @@ A rectenna is an antenna with a rectifier on it: it turns radio waves into DC. T
 ## Results so far
 
 - **Load resistor.** Tried 1 kΩ to 100 kΩ on one detector at 13 in. 22 kΩ gave the most DC power: 9.4 mV, about 0.04 % efficiency. The diode model says about 0.8 %, so I'm roughly 14 dB short. There's no matching network between the antenna and the diode, which is probably a big part of that.
-- **Four antennas** at 11 in and +5 dBm: 10, 5, 14 and 253 mV. One detector reads way more than the other three. I swapped two of them and the high reading followed the detector and its antenna, not the spot on the desk.
+- **Four antennas** at 11 in, +5 dBm, 22 kΩ loads: A0 10 mV, A1 5 mV, A2 14 mV, A3 253 mV. That's 2.9 µW of DC in total. A3 turns about 18 % of the RF that reaches it into DC.
 - Anything under about 3 mV is at the Uno's ADC floor (one step is about 1 mV). Moving the laptop next to the antennas changed the readings by 2x, so metal nearby matters.
 
 ## Code
