@@ -1,62 +1,45 @@
 # rectenna-2.4ghz
 
-Code for a 2.4 GHz rectenna array on a desk. A rectenna (rectifying antenna) turns microwaves into DC.
+A rectenna is an antenna with a rectifier on it: it turns radio waves into DC. This is a small one on my desk. One antenna transmits at 2.4 GHz, four antennas receive it, and a Schottky diode detector behind each one turns what it catches into a few millivolts.
 
-**Status (December 2026):** everything is built and running: the transmitter, four hand-soldered detectors, the logger, the analysis and a live display. The first measurements are taken. The plots below are still the model predictions; the measured data and plots come next.
+![Bench setup](figures/bench.jpg)
 
-## The setup
+## Hardware
 
-- An Arduino Uno programs an ADF4351 synthesizer over SPI to put out a 2.4 GHz signal (at most +5 dBm, a few milliwatts).
-- A rubber-duck antenna transmits it.
-- Four receive antennas each feed an HSMS-285C Schottky-diode voltage doubler, which turns the microwave signal into a DC voltage.
-- The Arduino reads the four DC voltages, and a Python script on the laptop logs them to CSV.
+- Arduino Uno + ADF4351 synthesizer board as the transmitter (2.4 GHz, up to +5 dBm)
+- 5 rubber-duck antennas: 1 transmit, 4 receive
+- 4 detectors I soldered dead-bug style onto SMA edge connectors. Each is an HSMS-285C diode pair wired as a voltage doubler, two 100 pF caps and a 22 kΩ load
+- Detector outputs go to A0-A3 on the Uno, and Python logs them over serial
 
-## Questions it answers
+## Results so far
 
-1. How much power reaches each antenna? (Friis equation)
-2. How does a diode turn a tiny AC signal into DC, and why does efficiency drop at low power? (square-law region)
-3. Which load resistor gives the most DC power?
-4. How much does each of the four antennas catch, and what do the four DC outputs add up to? Each antenna has its own detector, so there is no phase to match: every diode has already turned its wave into DC.
+- **Load resistor.** Tried 1 kΩ to 100 kΩ on one detector at 13 in. 22 kΩ gave the most DC power: 9.4 mV, about 0.04 % efficiency. The diode model says about 0.8 %, so I'm roughly 14 dB short. There's no matching network between the antenna and the diode, which is probably a big part of that.
+- **Four antennas** at 11 in and +5 dBm: 10, 5, 14 and 253 mV. One detector reads way more than the other three. I swapped two of them and the high reading followed the detector and its antenna, not the spot on the desk. Haven't figured out why yet.
+- Anything under about 3 mV is at the Uno's ADC floor (one step is about 1 mV). Moving the laptop next to the antennas changed the readings by 2x, so metal nearby matters.
 
-## Files
+## Code
 
 | File | What it does |
 |---|---|
-| `analysis/config.py` | All constants in one place: frequency, antenna gains, cable loss, diode parameters |
-| `analysis/01_link_budget.py` | Received power vs distance (Friis) |
-| `analysis/02_diode_model.py` | Simulates the voltage doubler in time and computes efficiency vs input power and load |
-| `analysis/03_sweep_logger.py` | Drives the Arduino over serial and logs each sweep to `data/` as CSV |
-| `analysis/04_efficiency_vs_load.py` | Measured efficiency vs load and power, compared with the model |
-| `analysis/05_array_combining.py` | Four antennas, four detectors: each detector's voltage, their sum, and the total DC power |
-| `analysis/06_live_demo.py` | Live display: a bar per detector, a scrolling trace, and a power sweep that builds up on screen |
-| `firmware/rectenna_bench/` | Arduino sketch: serial commands, ADF4351 register setup, ADC readings |
-
-## Running it
+| `analysis/config.py` | Constants: frequency, antenna gains, diode parameters, serial port |
+| `analysis/01_link_budget.py` | Friis: power at the receive antenna vs distance |
+| `analysis/02_diode_model.py` | Simulates the doubler, efficiency vs input power and load |
+| `analysis/03_sweep_logger.py` | Talks to the Uno, steps the transmit power, saves a CSV in `data/` |
+| `analysis/04_efficiency_vs_load.py` | Load resistor sweep compared with the model |
+| `analysis/05_array_combining.py` | Four-antenna run: voltage per detector, the sum, DC power |
+| `analysis/06_live_demo.py` | Live window: a bar per detector, a scrolling trace, a power sweep |
+| `firmware/rectenna_bench/` | Arduino sketch |
 
 ```bash
 pip install numpy scipy matplotlib pandas pyserial
 cd analysis
-python 01_link_budget.py
-python 02_diode_model.py
-python 03_sweep_logger.py --dry-run     # simulated Arduino, no hardware needed
-python 03_sweep_logger.py --port COM5   # real hardware: logs one sweep to data/
-python 04_efficiency_vs_load.py         # efficiency vs load, from the single-detector runs
-python 05_array_combining.py            # the latest four-antenna run
-python 06_live_demo.py --dry-run        # live display with the simulated Arduino
-python 06_live_demo.py                  # live display on the real bench
+python 03_sweep_logger.py --port COM5   # log a sweep
+python 05_array_combining.py            # plot the latest four-antenna run
+python 06_live_demo.py                  # live display
 ```
 
-The Arduino understands one-line commands over serial at 115200 baud: `F 2400` (frequency in MHz), `P 0-3` (power step), `ON`/`OFF`, `R 16` (read all four channels, averaged 16 times), `L` (PLL lock), and `?`.
+Add `--dry-run` to 03 or 06 to try them without hardware. 01 and 02 are models and don't need any.
 
-## Model predictions
+The Uno takes one-line serial commands at 115200 baud: `F 2400` (MHz), `P 0`-`P 3` (power step, -4 to +5 dBm), `ON`, `OFF`, `R 16` (read all four channels, 16 averages), `L` (PLL lock), `?`.
 
-![Link budget](figures/link_budget.png)
-
-![Doubler transient](figures/doubler_transient.png)
-
-![Efficiency vs power](figures/efficiency_vs_power.png)
-
-## Next
-
-- Add the measured data and the comparison plots to `data/` and `figures/`
-- A version with left- and right-handed helical antennas, so the DC output depends on the handedness of a circularly polarized wave
+Model plots are in `figures/`.
